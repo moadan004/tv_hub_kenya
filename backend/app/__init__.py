@@ -1,0 +1,1 @@
+"""TV Shop Backend Application"""
