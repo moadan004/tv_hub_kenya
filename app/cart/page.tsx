@@ -1,89 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCart, useAuth } from "@/app/providers";
+import { ordersAPI } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
-
-interface CartItem {
-    id: number;
-    name: string;
-    price: number;
-    quantity: number;
-}
+import { cartTotal } from "@/lib/cart";
 
 export default function CartPage() {
-    const [cart, setCart] = useState<CartItem[]>([]);
-    const [userEmail, setUserEmail] = useState("");
+    const router = useRouter();
+    const { items, remove, setQty, clear } = useCart();
+    const { user } = useAuth();
+
+    const [deliveryAddress, setDeliveryAddress] = useState("");
+    const [notes, setNotes] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
 
-    useEffect(() => {
-        const cartData = JSON.parse(localStorage.getItem("cart") || "[]");
-        setCart(cartData);
-    }, []);
-
-    const removeItem = (id: number) => {
-        const updated = cart.filter((item) => item.id !== id);
-        setCart(updated);
-        localStorage.setItem("cart", JSON.stringify(updated));
-    };
-
-    const updateQuantity = (id: number, quantity: number) => {
-        const updated = cart.map((item) =>
-            item.id === id ? { ...item, quantity: Math.max(1, quantity) } : item
-        );
-        setCart(updated);
-        localStorage.setItem("cart", JSON.stringify(updated));
-    };
-
-    const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const total = cartTotal(items);
 
     const handleCheckout = async () => {
-        if (!userEmail) {
-            setError("Please enter your email");
+        if (!user) {
+            router.push("/login");
             return;
         }
-
-        if (cart.length === 0) {
-            setError("Cart is empty");
-            return;
-        }
+        if (items.length === 0) return;
 
         setLoading(true);
         setError("");
-        setSuccess("");
 
         try {
-            // This is a demo - in a real app you would create user and order via API
-            const orderData = {
-                user_email: userEmail,
-                items: cart.map((item) => ({
-                    tv_id: item.id,
-                    quantity: item.quantity,
-                })),
-                total: total,
-            };
-
-            // Store in localStorage for demo
-            const orders = JSON.parse(localStorage.getItem("orders") || "[]");
-            orders.push({
-                id: Date.now(),
-                ...orderData,
-                date: new Date().toISOString(),
-                status: "pending",
+            await ordersAPI.create({
+                delivery_address: deliveryAddress || undefined,
+                notes: notes || undefined,
+                items: items.map((i) => ({ tv_id: i.tv_id, quantity: i.quantity })),
             });
-            localStorage.setItem("orders", JSON.stringify(orders));
-
-            setSuccess("Order placed successfully!");
-            setCart([]);
-            localStorage.removeItem("cart");
-            setTimeout(() => {
-                window.location.href = "/orders";
-            }, 2000);
-        } catch (err) {
-            setError("Failed to place order");
-            console.error(err);
+            clear();
+            router.push("/orders");
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "Checkout failed");
         } finally {
             setLoading(false);
         }
@@ -91,60 +47,63 @@ export default function CartPage() {
 
     return (
         <div className="max-w-7xl mx-auto px-4 py-12">
-            <h1 className="text-4xl font-bold mb-8">Shopping Cart</h1>
+            <h1 className="text-4xl font-bold mb-8 text-slate-800">Shopping Cart</h1>
 
             {error && (
-                <div className="mb-6 p-4 bg-red-100 text-red-700 rounded-lg">
-                    {error}
-                </div>
-            )}
-
-            {success && (
-                <div className="mb-6 p-4 bg-green-100 text-green-700 rounded-lg">
-                    {success}
-                </div>
+                <div className="mb-6 p-4 bg-red-100 text-red-700 rounded-lg">{error}</div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Cart Items */}
+                {/* Cart items */}
                 <div className="lg:col-span-2">
-                    {cart.length > 0 ? (
-                        <div className="space-y-4">
-                            {cart.map((item) => (
-                                <div key={item.id} className="bg-white p-6 rounded-lg shadow">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <div>
-                                            <h3 className="text-lg font-semibold">{item.name}</h3>
-                                            <p className="text-gray-600">{formatPrice(item.price)}</p>
-                                        </div>
+                    {items.length > 0 ? (
+                        <div className="space-y-3">
+                            {items.map((item) => (
+                                <div
+                                    key={item.tv_id}
+                                    className="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex gap-4"
+                                >
+                                    <div className="bg-slate-100 rounded-lg w-20 h-20 flex-shrink-0 flex items-center justify-center text-3xl">
+                                        📺
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="font-semibold text-slate-800 truncate">{item.name}</h3>
+                                        <p className="text-sm text-slate-500">{item.brand}</p>
+                                        <p className="text-blue-600 font-semibold mt-1">{formatPrice(item.price)}</p>
+                                    </div>
+                                    <div className="flex flex-col items-end gap-2">
                                         <button
-                                            onClick={() => removeItem(item.id)}
-                                            className="text-red-600 hover:text-red-700 font-semibold"
+                                            onClick={() => remove(item.tv_id)}
+                                            className="text-xs text-red-500 hover:text-red-700"
                                         >
                                             Remove
                                         </button>
-                                    </div>
-                                    <div className="flex items-center gap-4">
-                                        <label className="text-gray-600">Quantity:</label>
-                                        <input
-                                            type="number"
-                                            min="1"
-                                            value={item.quantity}
-                                            onChange={(e) =>
-                                                updateQuantity(item.id, parseInt(e.target.value))
-                                            }
-                                            className="w-16 px-2 py-1 border border-gray-300 rounded"
-                                        />
-                                        <span className="text-lg font-semibold">
+                                        <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden">
+                                            <button
+                                                onClick={() => setQty(item.tv_id, item.quantity - 1)}
+                                                className="px-2 py-1 hover:bg-slate-100 text-slate-600"
+                                            >
+                                                −
+                                            </button>
+                                            <span className="px-3 text-sm font-semibold">{item.quantity}</span>
+                                            <button
+                                                onClick={() => setQty(item.tv_id, item.quantity + 1)}
+                                                className="px-2 py-1 hover:bg-slate-100 text-slate-600"
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                        <p className="text-sm font-bold text-slate-800">
                                             {formatPrice(item.price * item.quantity)}
-                                        </span>
+                                        </p>
                                     </div>
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        <div className="bg-white p-12 rounded-lg text-center">
-                            <p className="text-xl text-gray-600 mb-4">Your cart is empty</p>
+                        <div className="bg-white p-12 rounded-xl text-center border border-slate-100">
+                            <p className="text-5xl mb-4">🛒</p>
+                            <p className="text-xl text-slate-600 mb-4">Your cart is empty</p>
                             <Link
                                 href="/products"
                                 className="text-blue-600 hover:underline font-semibold"
@@ -155,46 +114,76 @@ export default function CartPage() {
                     )}
                 </div>
 
-                {/* Checkout Summary */}
+                {/* Order summary */}
                 <div>
-                    <div className="bg-white p-6 rounded-lg shadow sticky top-24">
-                        <h2 className="text-2xl font-bold mb-6">Order Summary</h2>
+                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 sticky top-24">
+                        <h2 className="text-xl font-bold mb-5 text-slate-800">Order Summary</h2>
 
-                        <div className="border-t border-b py-4 mb-4">
-                            <div className="flex justify-between mb-2">
-                                <span>Subtotal</span>
+                        <div className="border-t border-b border-slate-100 py-4 mb-4 space-y-2 text-sm">
+                            <div className="flex justify-between">
+                                <span className="text-slate-600">Subtotal</span>
                                 <span>{formatPrice(total)}</span>
                             </div>
-                            <div className="flex justify-between mb-2">
-                                <span>Shipping</span>
+                            <div className="flex justify-between">
+                                <span className="text-slate-600">Shipping</span>
                                 <span className="text-green-600 font-semibold">Free</span>
                             </div>
-                            <div className="flex justify-between text-xl font-bold">
+                            <div className="flex justify-between text-base font-bold pt-2">
                                 <span>Total</span>
                                 <span className="text-blue-600">{formatPrice(total)}</span>
                             </div>
                         </div>
 
-                        {cart.length > 0 && (
+                        {items.length > 0 && (
                             <>
-                                <div className="mb-4">
-                                    <label className="block text-gray-600 mb-2">Email</label>
-                                    <input
-                                        type="email"
-                                        value={userEmail}
-                                        onChange={(e) => setUserEmail(e.target.value)}
-                                        placeholder="your@email.com"
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
+                                <div className="space-y-3 mb-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                                            Delivery Address
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={deliveryAddress}
+                                            onChange={(e) => setDeliveryAddress(e.target.value)}
+                                            placeholder="123 Main St, City, State"
+                                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                                            Notes (optional)
+                                        </label>
+                                        <textarea
+                                            value={notes}
+                                            onChange={(e) => setNotes(e.target.value)}
+                                            placeholder="Leave at door, etc."
+                                            rows={2}
+                                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm resize-none"
+                                        />
+                                    </div>
                                 </div>
 
-                                <button
-                                    onClick={handleCheckout}
-                                    disabled={loading}
-                                    className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition disabled:bg-gray-400"
-                                >
-                                    {loading ? "Processing..." : "Checkout"}
-                                </button>
+                                {user ? (
+                                    <button
+                                        onClick={handleCheckout}
+                                        disabled={loading}
+                                        className="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 transition disabled:bg-slate-400"
+                                    >
+                                        {loading ? "Placing order..." : "Place Order"}
+                                    </button>
+                                ) : (
+                                    <div className="text-center">
+                                        <p className="text-sm text-slate-500 mb-3">
+                                            Sign in to complete your purchase
+                                        </p>
+                                        <Link
+                                            href="/login"
+                                            className="block w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 transition text-center"
+                                        >
+                                            Sign In to Checkout
+                                        </Link>
+                                    </div>
+                                )}
                             </>
                         )}
                     </div>

@@ -1,103 +1,133 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ordersAPI, Order } from "@/lib/api";
 import { formatPrice, formatDate } from "@/lib/utils";
+import { useAuth } from "@/app/providers";
 import Link from "next/link";
 
-interface LocalOrder {
-    id: number;
-    user_email: string;
-    items: Array<{ tv_id: number; quantity: number }>;
-    total: number;
-    date: string;
-    status: string;
-}
+const STATUS_COLORS: Record<string, string> = {
+    pending: "bg-yellow-100 text-yellow-800",
+    confirmed: "bg-blue-100 text-blue-800",
+    shipped: "bg-purple-100 text-purple-800",
+    delivered: "bg-green-100 text-green-800",
+    cancelled: "bg-red-100 text-red-800",
+};
 
 export default function OrdersPage() {
-    const [orders, setOrders] = useState<LocalOrder[]>([]);
+    const { user } = useAuth();
+    const [orders, setOrders] = useState<Order[]>([]);
     const [filter, setFilter] = useState("all");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        const ordersData = JSON.parse(localStorage.getItem("orders") || "[]");
-        setOrders(ordersData);
-    }, []);
+        if (!user) {
+            setLoading(false);
+            return;
+        }
+        ordersAPI
+            .getMyOrders()
+            .then(setOrders)
+            .catch(() => setError("Failed to load orders"))
+            .finally(() => setLoading(false));
+    }, [user]);
 
-    const filteredOrders = orders.filter((order) => {
-        if (filter === "all") return true;
-        return order.status === filter;
-    });
+    if (!user) {
+        return (
+            <div className="max-w-7xl mx-auto px-4 py-24 text-center">
+                <p className="text-5xl mb-6">📦</p>
+                <h1 className="text-2xl font-bold text-slate-800 mb-2">Sign in to view your orders</h1>
+                <p className="text-slate-500 mb-8">Your order history will appear here after you sign in.</p>
+                <Link
+                    href="/login"
+                    className="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition"
+                >
+                    Sign In
+                </Link>
+            </div>
+        );
+    }
 
-    const statusColor = (status: string) => {
-        const colors: { [key: string]: string } = {
-            pending: "bg-yellow-100 text-yellow-800",
-            confirmed: "bg-blue-100 text-blue-800",
-            shipped: "bg-purple-100 text-purple-800",
-            delivered: "bg-green-100 text-green-800",
-            cancelled: "bg-red-100 text-red-800",
-        };
-        return colors[status] || "bg-gray-100 text-gray-800";
-    };
+    const filteredOrders =
+        filter === "all" ? orders : orders.filter((o) => o.status === filter);
 
     return (
         <div className="max-w-7xl mx-auto px-4 py-12">
-            <h1 className="text-4xl font-bold mb-8">My Orders</h1>
+            <h1 className="text-4xl font-bold mb-8 text-slate-800">My Orders</h1>
 
-            {/* Filter Buttons */}
+            {/* Status filter */}
             <div className="mb-8 flex gap-2 flex-wrap">
-                {["all", "pending", "confirmed", "shipped", "delivered"].map((status) => (
+                {["all", "pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
                     <button
-                        key={status}
-                        onClick={() => setFilter(status)}
-                        className={`px-4 py-2 rounded-lg capitalize transition ${filter === status
+                        key={s}
+                        onClick={() => setFilter(s)}
+                        className={`px-4 py-2 rounded-lg capitalize transition text-sm font-medium ${
+                            filter === s
                                 ? "bg-blue-600 text-white"
-                                : "bg-white border border-gray-300 hover:bg-gray-50"
-                            }`}
+                                : "bg-white border border-slate-300 hover:bg-slate-50 text-slate-700"
+                        }`}
                     >
-                        {status}
+                        {s}
                     </button>
                 ))}
             </div>
 
-            {/* Orders List */}
-            <div className="space-y-6">
-                {filteredOrders.length > 0 ? (
-                    filteredOrders.map((order) => (
-                        <div key={order.id} className="bg-white p-6 rounded-lg shadow">
-                            <div className="flex justify-between items-start mb-4">
+            {error && (
+                <div className="mb-6 p-4 bg-red-100 text-red-700 rounded-lg">{error}</div>
+            )}
+
+            {loading ? (
+                <div className="text-center py-12 text-slate-500">Loading orders...</div>
+            ) : filteredOrders.length > 0 ? (
+                <div className="space-y-4">
+                    {filteredOrders.map((order) => (
+                        <div key={order.id} className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <div className="flex justify-between items-start mb-4 flex-wrap gap-3">
                                 <div>
-                                    <h2 className="text-xl font-semibold">Order #{order.id}</h2>
-                                    <p className="text-gray-600">{order.user_email}</p>
-                                    <p className="text-gray-600">{formatDate(order.date)}</p>
+                                    <h2 className="text-lg font-bold text-slate-800">
+                                        Order #{order.id}
+                                    </h2>
+                                    <p className="text-sm text-slate-500">
+                                        {formatDate(order.order_date)}
+                                    </p>
+                                    {order.delivery_address && (
+                                        <p className="text-sm text-slate-500 mt-1">
+                                            📍 {order.delivery_address}
+                                        </p>
+                                    )}
                                 </div>
-                                <span className={`px-4 py-2 rounded-lg font-semibold ${statusColor(order.status)}`}>
-                                    {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                                <span
+                                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold capitalize ${
+                                        STATUS_COLORS[order.status] || "bg-slate-100 text-slate-700"
+                                    }`}
+                                >
+                                    {order.status}
                                 </span>
                             </div>
 
-                            <div className="border-t pt-4">
-                                <p className="text-sm text-gray-600 mb-2">
-                                    Items: {order.items.length} product(s)
+                            <div className="border-t border-slate-100 pt-4 flex justify-between items-center flex-wrap gap-2">
+                                <p className="text-sm text-slate-500">
+                                    {order.items.length} item{order.items.length !== 1 ? "s" : ""}
                                 </p>
-                                <p className="text-2xl font-bold text-blue-600">
-                                    Total: {formatPrice(order.total)}
+                                <p className="text-xl font-bold text-blue-600">
+                                    {formatPrice(order.total_amount)}
                                 </p>
                             </div>
                         </div>
-                    ))
-                ) : (
-                    <div className="bg-white p-12 rounded-lg text-center">
-                        <p className="text-xl text-gray-600 mb-4">
-                            No {filter === "all" ? "orders" : `${filter} orders`} found
-                        </p>
-                        <Link
-                            href="/products"
-                            className="text-blue-600 hover:underline font-semibold"
-                        >
-                            Start Shopping
-                        </Link>
-                    </div>
-                )}
-            </div>
+                    ))}
+                </div>
+            ) : (
+                <div className="bg-white p-12 rounded-xl text-center border border-slate-100">
+                    <p className="text-5xl mb-4">🛒</p>
+                    <p className="text-xl text-slate-600 mb-4">
+                        No {filter === "all" ? "orders" : `${filter} orders`} yet
+                    </p>
+                    <Link href="/products" className="text-blue-600 hover:underline font-semibold">
+                        Start Shopping
+                    </Link>
+                </div>
+            )}
         </div>
     );
 }

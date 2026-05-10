@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { productsAPI, TV } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import { useCart } from "@/app/providers";
 import Link from "next/link";
 
-interface ProductDetailPageProps {
-    params: {
-        id: string;
-    };
-}
+export default function ProductDetailPage({
+    params,
+}: {
+    params: Promise<{ id: string }>;
+}) {
+    const { id } = use(params);
+    const { add } = useCart();
 
-export default function ProductDetailPage({ params }: ProductDetailPageProps) {
     const [product, setProduct] = useState<TV | null>(null);
     const [quantity, setQuantity] = useState(1);
     const [loading, setLoading] = useState(true);
@@ -19,32 +21,21 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
     const [addedToCart, setAddedToCart] = useState(false);
 
     useEffect(() => {
-        loadProduct();
-    }, [params.id]);
-
-    const loadProduct = async () => {
-        try {
-            const data = await productsAPI.get(parseInt(params.id));
-            setProduct(data);
-        } catch (err) {
-            setError("Product not found");
-        } finally {
-            setLoading(false);
-        }
-    };
+        productsAPI
+            .get(parseInt(id))
+            .then(setProduct)
+            .catch(() => setError("Product not found"))
+            .finally(() => setLoading(false));
+    }, [id]);
 
     const handleAddToCart = () => {
-        // Store in localStorage for demo
-        const cart = JSON.parse(localStorage.getItem("cart") || "[]");
-        const existingItem = cart.find((item: any) => item.id === product?.id);
-
-        if (existingItem) {
-            existingItem.quantity += quantity;
-        } else {
-            cart.push({ ...product, quantity });
-        }
-
-        localStorage.setItem("cart", JSON.stringify(cart));
+        if (!product) return;
+        add({
+            tv_id: product.id,
+            name: product.name,
+            brand: product.brand,
+            price: product.price,
+        });
         setAddedToCart(true);
         setTimeout(() => setAddedToCart(false), 2000);
     };
@@ -77,23 +68,24 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
             </Link>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* Product Image */}
-                <div className="bg-gray-200 rounded-lg flex items-center justify-center h-96">
-                    <div className="text-8xl">📺</div>
+                {/* Product image placeholder */}
+                <div className="bg-slate-100 rounded-xl flex items-center justify-center h-96">
+                    <span className="text-8xl">📺</span>
                 </div>
 
-                {/* Product Details */}
+                {/* Details */}
                 <div>
-                    <h1 className="text-4xl font-bold mb-2">{product.name}</h1>
-                    <p className="text-xl text-gray-600 mb-6">
-                        {product.brand} {product.model}
+                    <p className="text-sm font-semibold text-blue-600 uppercase tracking-wide mb-1">
+                        {product.brand}
                     </p>
+                    <h1 className="text-3xl font-bold text-slate-800 mb-2">{product.name}</h1>
+                    <p className="text-lg text-slate-500 mb-6">{product.model}</p>
 
-                    <div className="bg-gray-50 p-6 rounded-lg mb-6">
+                    <div className="bg-slate-50 p-6 rounded-xl mb-6">
                         <p className="text-4xl font-bold text-blue-600">
                             {formatPrice(product.price)}
                         </p>
-                        <p className="text-gray-600 mt-2">
+                        <p className="mt-2">
                             {product.stock > 0 ? (
                                 <span className="text-green-600 font-semibold">
                                     ✓ {product.stock} in stock
@@ -104,61 +96,52 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                         </p>
                     </div>
 
-                    {/* Specifications */}
+                    {/* Specs */}
                     <div className="mb-6">
-                        <h2 className="text-2xl font-semibold mb-4">Specifications</h2>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <p className="text-gray-600">Screen Size</p>
-                                <p className="font-semibold">{product.screen_size}</p>
+                        <h2 className="text-xl font-semibold mb-3 text-slate-800">Specifications</h2>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="bg-white border border-slate-200 rounded-lg p-3">
+                                <p className="text-xs text-slate-500 uppercase tracking-wide">Screen Size</p>
+                                <p className="font-semibold text-slate-800">{product.screen_size}</p>
                             </div>
-                            <div>
-                                <p className="text-gray-600">Resolution</p>
-                                <p className="font-semibold">{product.resolution}</p>
+                            <div className="bg-white border border-slate-200 rounded-lg p-3">
+                                <p className="text-xs text-slate-500 uppercase tracking-wide">Resolution</p>
+                                <p className="font-semibold text-slate-800">{product.resolution}</p>
                             </div>
                             {product.refresh_rate && (
-                                <div>
-                                    <p className="text-gray-600">Refresh Rate</p>
-                                    <p className="font-semibold">{product.refresh_rate}Hz</p>
+                                <div className="bg-white border border-slate-200 rounded-lg p-3">
+                                    <p className="text-xs text-slate-500 uppercase tracking-wide">Refresh Rate</p>
+                                    <p className="font-semibold text-slate-800">{product.refresh_rate}Hz</p>
                                 </div>
                             )}
-                            <div>
-                                <p className="text-gray-600">Brand</p>
-                                <p className="font-semibold">{product.brand}</p>
+                            <div className="bg-white border border-slate-200 rounded-lg p-3">
+                                <p className="text-xs text-slate-500 uppercase tracking-wide">Brand</p>
+                                <p className="font-semibold text-slate-800">{product.brand}</p>
                             </div>
                         </div>
                     </div>
 
-                    {/* Description */}
                     {product.description && (
                         <div className="mb-6">
-                            <h2 className="text-2xl font-semibold mb-2">Description</h2>
-                            <p className="text-gray-700">{product.description}</p>
+                            <h2 className="text-xl font-semibold mb-2 text-slate-800">Description</h2>
+                            <p className="text-slate-600">{product.description}</p>
                         </div>
                     )}
 
-                    {/* Add to Cart */}
-                    <div className="flex gap-4">
-                        <div className="flex items-center border border-gray-300 rounded-lg">
+                    {/* Add to cart */}
+                    <div className="flex gap-3">
+                        <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden">
                             <button
                                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                className="px-4 py-2 hover:bg-gray-100"
+                                className="px-4 py-2.5 hover:bg-slate-100 text-lg font-semibold"
                                 disabled={product.stock === 0}
                             >
                                 −
                             </button>
-                            <input
-                                type="number"
-                                value={quantity}
-                                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                                className="w-16 text-center border-none outline-none"
-                                disabled={product.stock === 0}
-                            />
+                            <span className="w-12 text-center font-semibold">{quantity}</span>
                             <button
-                                onClick={() =>
-                                    setQuantity(Math.min(product.stock, quantity + 1))
-                                }
-                                className="px-4 py-2 hover:bg-gray-100"
+                                onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
+                                className="px-4 py-2.5 hover:bg-slate-100 text-lg font-semibold"
                                 disabled={product.stock === 0}
                             >
                                 +
@@ -167,10 +150,13 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                         <button
                             onClick={handleAddToCart}
                             disabled={product.stock === 0}
-                            className={`flex-1 py-3 rounded-lg font-semibold transition ${product.stock === 0
-                                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                            className={`flex-1 py-2.5 rounded-lg font-semibold transition text-sm ${
+                                product.stock === 0
+                                    ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                                    : addedToCart
+                                    ? "bg-green-600 text-white"
                                     : "bg-blue-600 text-white hover:bg-blue-700"
-                                }`}
+                            }`}
                         >
                             {addedToCart ? "✓ Added to Cart" : "Add to Cart"}
                         </button>
