@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, SlidersHorizontal, X, ChevronRight } from "lucide-react";
 import { productsAPI, TV, categoriesAPI, Category } from "@/lib/api";
@@ -30,12 +31,13 @@ const RESOLUTIONS = ["4K", "8K", "Full HD", "HD"];
 type SortOption = "featured" | "price-asc" | "price-desc" | "newest";
 
 export default function ProductsPage() {
+  const searchParams = useSearchParams();
   const [products, setProducts] = useState<TV[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [selectedResolutions, setSelectedResolutions] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "");
   const [sort, setSort] = useState<SortOption>("featured");
   const [loading, setLoading] = useState(true);
 
@@ -44,7 +46,21 @@ export default function ProductsPage() {
   }, []);
 
   useEffect(() => {
-    loadProducts();
+    const q = searchParams.get("q") ?? "";
+    setSearchQuery(q);
+    if (q) {
+      setLoading(true);
+      productsAPI.search(q)
+        .then(setProducts)
+        .catch(() => setProducts([]))
+        .finally(() => setLoading(false));
+    } else {
+      loadProducts();
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!searchParams.get("q")) loadProducts();
   }, [selectedCategory]);
 
   async function loadProducts() {
