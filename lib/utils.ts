@@ -1,34 +1,25 @@
-export const ENV_CONFIG = {
-    API_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000",
-    NODE_ENV: process.env.NODE_ENV || "development",
-};
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
-export const getStorageItem = (key: string) => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem(key);
-};
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
 
-export const setStorageItem = (key: string, value: string) => {
-    if (typeof window === "undefined") return;
-    localStorage.setItem(key, value);
-};
+export function formatPrice(price: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price);
+}
 
-export const removeStorageItem = (key: string) => {
-    if (typeof window === "undefined") return;
-    localStorage.removeItem(key);
-};
+export function getStorageItem(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(key);
+}
 
-export const formatPrice = (price: number): string => {
-    return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-    }).format(price);
-};
+export function setStorageItem(key: string, value: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(key, value);
+}
 
-export const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    });
-};
+export function removeStorageItem(key: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(key);
+}

@@ -2,179 +2,363 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Search, SlidersHorizontal, X, ChevronRight } from "lucide-react";
 import { productsAPI, TV, categoriesAPI, Category } from "@/lib/api";
-import { formatPrice } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import ProductCard from "@/components/ProductCard";
+
+const BRANDS = ["Samsung", "LG", "Sony", "TCL", "Hisense"];
+const RESOLUTIONS = ["4K", "8K", "Full HD", "HD"];
+
+type SortOption = "featured" | "price-asc" | "price-desc" | "newest";
 
 export default function ProductsPage() {
-    const [products, setProducts] = useState<TV[]>([]);
-    const [categories, setCategories] = useState<Category[]>([]);
-    const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
-    const [searchQuery, setSearchQuery] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+  const [products, setProducts] = useState<TV[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [selectedResolutions, setSelectedResolutions] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sort, setSort] = useState<SortOption>("featured");
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        loadCategories();
-    }, []);
+  useEffect(() => {
+    categoriesAPI.list().then(setCategories).catch(() => {});
+  }, []);
 
-    useEffect(() => {
-        loadProducts();
-    }, [selectedCategory]);
+  useEffect(() => {
+    loadProducts();
+  }, [selectedCategory]);
 
-    const loadCategories = async () => {
-        try {
-            const data = await categoriesAPI.list();
-            setCategories(data);
-        } catch (err) {
-            console.error("Failed to load categories:", err);
-        }
-    };
+  async function loadProducts() {
+    setLoading(true);
+    try {
+      const data = selectedCategory
+        ? await productsAPI.list(0, 100, selectedCategory)
+        : await productsAPI.list();
+      setProducts(data);
+    } catch {
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
-    const loadProducts = async () => {
-        setLoading(true);
-        setError("");
-        try {
-            const data = selectedCategory
-                ? await productsAPI.list(0, 100, selectedCategory)
-                : await productsAPI.list();
-            setProducts(data);
-        } catch (err) {
-            setError("Failed to load products");
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
+  async function handleSearch(e: { preventDefault(): void }) {
+    e.preventDefault();
+    if (!searchQuery.trim()) {
+      loadProducts();
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await productsAPI.search(searchQuery);
+      setProducts(data);
+    } catch {
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
-    const handleSearch = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!searchQuery.trim()) {
-            loadProducts();
-            return;
-        }
-
-        setLoading(true);
-        try {
-            const data = await productsAPI.search(searchQuery);
-            setProducts(data);
-        } catch (err) {
-            setError("Search failed");
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="max-w-7xl mx-auto px-4 py-12">
-            <h1 className="text-4xl font-bold mb-8">Our Products</h1>
-
-            {/* Search Bar */}
-            <form onSubmit={handleSearch} className="mb-8">
-                <div className="flex gap-2">
-                    <input
-                        type="text"
-                        placeholder="Search TVs..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    <button
-                        type="submit"
-                        className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"
-                    >
-                        Search
-                    </button>
-                </div>
-            </form>
-
-            {/* Categories Filter */}
-            <div className="mb-8">
-                <h2 className="text-lg font-semibold mb-4">Categories</h2>
-                <div className="flex gap-3 flex-wrap">
-                    <button
-                        onClick={() => setSelectedCategory(null)}
-                        className={`px-4 py-2 rounded-lg transition ${selectedCategory === null
-                                ? "bg-blue-600 text-white"
-                                : "bg-white border border-gray-300 hover:bg-gray-50"
-                            }`}
-                    >
-                        All
-                    </button>
-                    {categories.map((cat) => (
-                        <button
-                            key={cat.id}
-                            onClick={() => setSelectedCategory(cat.id)}
-                            className={`px-4 py-2 rounded-lg transition ${selectedCategory === cat.id
-                                    ? "bg-blue-600 text-white"
-                                    : "bg-white border border-gray-300 hover:bg-gray-50"
-                                }`}
-                        >
-                            {cat.name}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="mb-8 p-4 bg-red-100 text-red-700 rounded-lg">
-                    {error}
-                </div>
-            )}
-
-            {/* Loading State */}
-            {loading && (
-                <div className="text-center py-12">
-                    <div className="inline-block animate-spin">
-                        <div className="text-4xl">⏳</div>
-                    </div>
-                    <p className="mt-4 text-gray-600">Loading products...</p>
-                </div>
-            )}
-
-            {/* Products Grid */}
-            {!loading && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {products.length > 0 ? (
-                        products.map((product) => (
-                            <Link key={product.id} href={`/products/${product.id}`}>
-                                <div className="bg-white rounded-lg shadow hover:shadow-lg transition cursor-pointer h-full">
-                                    <div className="bg-gray-200 h-48 rounded-t-lg flex items-center justify-center">
-                                        <div className="text-6xl">📺</div>
-                                    </div>
-                                    <div className="p-4">
-                                        <h3 className="font-semibold text-lg mb-2">{product.name}</h3>
-                                        <p className="text-gray-600 text-sm mb-2">
-                                            {product.brand} {product.model}
-                                        </p>
-                                        <p className="text-gray-600 text-sm mb-3">
-                                            {product.screen_size} • {product.resolution}
-                                        </p>
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-2xl font-bold text-blue-600">
-                                                {formatPrice(product.price)}
-                                            </span>
-                                            <span
-                                                className={`px-3 py-1 rounded text-sm font-semibold ${product.stock > 0
-                                                        ? "bg-green-100 text-green-700"
-                                                        : "bg-red-100 text-red-700"
-                                                    }`}
-                                            >
-                                                {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </Link>
-                        ))
-                    ) : (
-                        <div className="col-span-full text-center py-12">
-                            <p className="text-gray-600 text-lg">No products found</p>
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+  function toggleBrand(brand: string) {
+    setSelectedBrands((prev) =>
+      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
     );
+  }
+  function toggleResolution(res: string) {
+    setSelectedResolutions((prev) =>
+      prev.includes(res) ? prev.filter((r) => r !== res) : [...prev, res]
+    );
+  }
+  function clearFilters() {
+    setSelectedCategory(null);
+    setSelectedBrands([]);
+    setSelectedResolutions([]);
+    setSearchQuery("");
+    loadProducts();
+  }
+
+  let filtered = [...products];
+  if (selectedBrands.length > 0)
+    filtered = filtered.filter((p) => selectedBrands.includes(p.brand));
+  if (selectedResolutions.length > 0)
+    filtered = filtered.filter((p) =>
+      selectedResolutions.some((r) => p.resolution.includes(r))
+    );
+  if (searchQuery)
+    filtered = filtered.filter(
+      (p) =>
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.brand.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  if (sort === "price-asc") filtered.sort((a, b) => a.price - b.price);
+  else if (sort === "price-desc") filtered.sort((a, b) => b.price - a.price);
+  else if (sort === "newest")
+    filtered.sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+
+  const activeFilterCount =
+    selectedBrands.length +
+    selectedResolutions.length +
+    (selectedCategory ? 1 : 0);
+
+  function FilterPanel() {
+    return (
+      <div className="flex flex-col gap-6">
+        <div>
+          <h3 className="font-semibold text-gray-900 mb-3 text-xs uppercase tracking-wider">
+            Category
+          </h3>
+          <div className="flex flex-col gap-1">
+            <button
+              onClick={() => setSelectedCategory(null)}
+              className={`text-left text-sm py-1.5 px-2 rounded-md transition-colors ${
+                selectedCategory === null
+                  ? "bg-blue-50 text-blue-600 font-medium"
+                  : "text-gray-700 hover:text-blue-600 hover:bg-gray-50"
+              }`}
+            >
+              All TVs
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`text-left text-sm py-1.5 px-2 rounded-md transition-colors ${
+                  selectedCategory === cat.id
+                    ? "bg-blue-50 text-blue-600 font-medium"
+                    : "text-gray-700 hover:text-blue-600 hover:bg-gray-50"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h3 className="font-semibold text-gray-900 mb-3 text-xs uppercase tracking-wider">
+            Brand
+          </h3>
+          <div className="flex flex-col gap-2">
+            {BRANDS.map((brand) => (
+              <label key={brand} className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedBrands.includes(brand)}
+                  onChange={() => toggleBrand(brand)}
+                  className="rounded border-gray-300 text-blue-600 size-4"
+                />
+                <span className="text-sm text-gray-700">{brand}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h3 className="font-semibold text-gray-900 mb-3 text-xs uppercase tracking-wider">
+            Resolution
+          </h3>
+          <div className="flex flex-col gap-2">
+            {RESOLUTIONS.map((res) => (
+              <label key={res} className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedResolutions.includes(res)}
+                  onChange={() => toggleResolution(res)}
+                  className="rounded border-gray-300 text-blue-600 size-4"
+                />
+                <span className="text-sm text-gray-700">{res}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        {activeFilterCount > 0 && (
+          <Button variant="outline" onClick={clearFilters} className="w-full">
+            Clear all filters
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl py-8">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-1 text-sm text-gray-500 mb-6">
+        <Link href="/" className="hover:text-blue-600 transition-colors">
+          Home
+        </Link>
+        <ChevronRight className="size-3" />
+        <span className="text-gray-900 font-medium">All TVs</span>
+      </div>
+
+      <div className="flex gap-8">
+        {/* Sidebar — desktop */}
+        <aside className="hidden lg:block w-64 shrink-0">
+          <div className="sticky top-24 bg-white rounded-xl p-5 shadow-sm ring-1 ring-gray-200">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-bold text-gray-900">Filters</h2>
+              {activeFilterCount > 0 && (
+                <Badge className="bg-blue-600 text-white border-0">
+                  {activeFilterCount}
+                </Badge>
+              )}
+            </div>
+            <FilterPanel />
+          </div>
+        </aside>
+
+        {/* Main content */}
+        <div className="flex-1 min-w-0">
+          {/* Search + Sort + Mobile filter toggle */}
+          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+            <form onSubmit={handleSearch} className="flex gap-2 flex-1">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" />
+                <Input
+                  placeholder="Search TVs by name or brand..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9"
+                />
+              </div>
+              <Button
+                type="submit"
+                className="bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+              >
+                Search
+              </Button>
+            </form>
+            <div className="flex gap-2">
+              <Select
+                value={sort}
+                onValueChange={(v) => setSort(v as SortOption)}
+              >
+                <SelectTrigger className="w-44">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="featured">Featured</SelectItem>
+                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                  <SelectItem value="price-desc">Price: High to Low</SelectItem>
+                  <SelectItem value="newest">Newest</SelectItem>
+                </SelectContent>
+              </Select>
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" className="lg:hidden gap-2">
+                    <SlidersHorizontal className="size-4" />
+                    Filters{" "}
+                    {activeFilterCount > 0 && `(${activeFilterCount})`}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-72 p-6 pt-12">
+                  <SheetHeader className="px-0 pb-4">
+                    <SheetTitle>Filters</SheetTitle>
+                  </SheetHeader>
+                  <FilterPanel />
+                </SheetContent>
+              </Sheet>
+            </div>
+          </div>
+
+          {/* Active filter badges */}
+          {(selectedBrands.length > 0 ||
+            selectedResolutions.length > 0 ||
+            selectedCategory) && (
+            <div className="flex flex-wrap gap-2 mb-4">
+              {selectedBrands.map((b) => (
+                <Badge
+                  key={b}
+                  variant="secondary"
+                  className="gap-1 cursor-pointer pr-1.5"
+                  onClick={() => toggleBrand(b)}
+                >
+                  {b} <X className="size-3" />
+                </Badge>
+              ))}
+              {selectedResolutions.map((r) => (
+                <Badge
+                  key={r}
+                  variant="secondary"
+                  className="gap-1 cursor-pointer pr-1.5"
+                  onClick={() => toggleResolution(r)}
+                >
+                  {r} <X className="size-3" />
+                </Badge>
+              ))}
+              {selectedCategory &&
+                categories.find((c) => c.id === selectedCategory) && (
+                  <Badge
+                    variant="secondary"
+                    className="gap-1 cursor-pointer pr-1.5"
+                    onClick={() => setSelectedCategory(null)}
+                  >
+                    {categories.find((c) => c.id === selectedCategory)!.name}{" "}
+                    <X className="size-3" />
+                  </Badge>
+                )}
+            </div>
+          )}
+
+          <p className="text-sm text-gray-500 mb-5">
+            {loading ? "Loading..." : `${filtered.length} TVs found`}
+          </p>
+
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[...Array(6)].map((_, i) => (
+                <div
+                  key={i}
+                  className="bg-white rounded-xl overflow-hidden ring-1 ring-gray-200"
+                >
+                  <Skeleton className="h-52 w-full rounded-none" />
+                  <div className="p-4 space-y-3">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-5 w-full" />
+                    <Skeleton className="h-3 w-28" />
+                    <Skeleton className="h-9 w-full mt-2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-20">
+              <p className="text-gray-500 text-lg mb-4">
+                No TVs match your filters.
+              </p>
+              <Button onClick={clearFilters} variant="outline">
+                Clear filters
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filtered.map((tv) => (
+                <ProductCard key={tv.id} tv={tv} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }

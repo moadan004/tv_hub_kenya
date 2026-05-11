@@ -59,24 +59,3 @@ class ReviewRead(ReviewBase):
     class Config:
         from_attributes = True
 
-
-# ============= PAYMENT SCHEMAS =============
-class PaymentIntentRequest(BaseModel):
-    """Schema for creating payment intent"""
-    order_id: int = Field(..., gt=0)
-    amount: float = Field(..., gt=0)
-
-
-class PaymentIntentResponse(BaseModel):
-    """Schema for payment intent response"""
-    client_secret: str
-    amount: int
-    currency: str
-
-
-class PaymentProcessed(BaseModel):
-    """Schema for processed payment"""
-    order_id: int
-    payment_id: str
-    status: str
-    amount: float

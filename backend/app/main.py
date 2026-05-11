@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.db.base import Base
 from app.db.database import engine
-from app.routes import categories, products, users, orders, auth, reviews, payments, admin
+from app.routes import categories, products, users, orders, auth, reviews, admin
 
 
 # Create database tables
@@ -50,7 +50,6 @@ app.include_router(products.router, prefix="/api/products", tags=["products"])
 app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(orders.router, prefix="/api/orders", tags=["orders"])
 app.include_router(reviews.router, prefix="/api/reviews", tags=["reviews"])
-app.include_router(payments.router, prefix="/api/payments", tags=["payments"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 
 

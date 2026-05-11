@@ -1,135 +1,136 @@
 import Link from "next/link";
+import { ChevronRight, Search } from "lucide-react";
 import { TV } from "@/lib/api";
-import { formatPrice } from "@/lib/utils";
+import { fillProducts } from "@/components/home/tvImages";
+import CategoryStrip from "@/components/home/CategoryStrip";
+import HeroSection from "@/components/home/HeroSection";
+import DealCard from "@/components/home/DealCard";
+import RelatedCard from "@/components/home/RelatedCard";
+import SidebarSection from "@/components/home/SidebarSection";
+import BrandsGrid from "@/components/home/BrandsGrid";
+import PromoCards from "@/components/home/PromoCards";
 
-async function getFeaturedProducts(): Promise<TV[]> {
-    try {
-        const res = await fetch("http://localhost:8000/api/products?skip=0&limit=4", {
-            cache: "no-store",
-        });
-        if (!res.ok) return [];
-        return res.json();
-    } catch {
-        return [];
-    }
+async function getProducts(): Promise<TV[]> {
+  try {
+    const res = await fetch("http://localhost:8000/api/products?skip=0&limit=20", {
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    return res.json();
+  } catch {
+    return [];
+  }
 }
 
 export default async function HomePage() {
-    const featured = await getFeaturedProducts();
+  const raw = await getProducts();
+  const products = fillProducts(raw, 20);
 
-    return (
-        <div>
-            {/* Hero */}
-            <section className="bg-gradient-to-r from-slate-900 to-blue-900 text-white py-24 px-4">
-                <div className="max-w-7xl mx-auto text-center">
-                    <h1 className="text-5xl font-bold mb-6 tracking-tight">
-                        Find Your Perfect TV
-                    </h1>
-                    <p className="text-xl text-blue-200 mb-10 max-w-2xl mx-auto">
-                        Premium televisions from top brands — OLED, 4K, gaming, and more.
-                        Free shipping on every order.
-                    </p>
-                    <div className="flex gap-4 justify-center flex-wrap">
-                        <Link
-                            href="/products"
-                            className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-semibold text-lg transition"
-                        >
-                            Shop All TVs
-                        </Link>
-                        <Link
-                            href="/products"
-                            className="border border-blue-400 hover:border-white text-blue-200 hover:text-white px-8 py-3 rounded-xl font-semibold text-lg transition"
-                        >
-                            View Deals
-                        </Link>
-                    </div>
-                </div>
-            </section>
+  const isEmpty = products.length === 0;
 
-            {/* Features strip */}
-            <section className="bg-slate-800 text-white py-6">
-                <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-6 text-center text-sm">
-                    <div>
-                        <div className="text-2xl mb-1">🚚</div>
-                        <div className="font-semibold">Free Shipping</div>
-                        <div className="text-slate-400">On all orders</div>
-                    </div>
-                    <div>
-                        <div className="text-2xl mb-1">🔒</div>
-                        <div className="font-semibold">Secure Checkout</div>
-                        <div className="text-slate-400">256-bit SSL</div>
-                    </div>
-                    <div>
-                        <div className="text-2xl mb-1">↩️</div>
-                        <div className="font-semibold">30-Day Returns</div>
-                        <div className="text-slate-400">Hassle-free</div>
-                    </div>
-                    <div>
-                        <div className="text-2xl mb-1">⭐</div>
-                        <div className="font-semibold">Top Brands</div>
-                        <div className="text-slate-400">Samsung, LG, Sony</div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Featured products */}
-            <section className="max-w-7xl mx-auto px-4 py-16">
-                <div className="flex justify-between items-center mb-8">
-                    <h2 className="text-3xl font-bold text-slate-800">Featured TVs</h2>
-                    <Link href="/products" className="text-blue-600 hover:underline font-semibold">
-                        View all →
-                    </Link>
-                </div>
-
-                {featured.length === 0 ? (
-                    <p className="text-gray-500">Could not load products — make sure the backend is running.</p>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {featured.map((tv) => (
-                            <Link key={tv.id} href={`/products/${tv.id}`}>
-                                <div className="bg-white rounded-xl shadow hover:shadow-lg transition group h-full flex flex-col">
-                                    <div className="bg-slate-100 rounded-t-xl h-44 flex items-center justify-center group-hover:bg-slate-200 transition">
-                                        <span className="text-6xl">📺</span>
-                                    </div>
-                                    <div className="p-4 flex flex-col flex-1">
-                                        <p className="text-xs text-blue-600 font-semibold uppercase tracking-wide mb-1">
-                                            {tv.brand}
-                                        </p>
-                                        <h3 className="font-semibold text-slate-800 mb-1 line-clamp-2 flex-1">
-                                            {tv.name}
-                                        </h3>
-                                        <p className="text-slate-500 text-sm mb-3">
-                                            {tv.screen_size} · {tv.resolution}
-                                        </p>
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-xl font-bold text-blue-600">
-                                                {formatPrice(tv.price)}
-                                            </span>
-                                            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
-                                                {tv.stock > 0 ? "In Stock" : "Sold Out"}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-                )}
-            </section>
-
-            {/* CTA */}
-            <section className="bg-blue-600 text-white py-16 px-4 text-center">
-                <h2 className="text-3xl font-bold mb-4">Ready to upgrade your viewing experience?</h2>
-                <p className="text-blue-100 mb-8 text-lg">
-                    Browse our full catalog of 4K, OLED, and gaming TVs.
-                </p>
-                <Link
-                    href="/products"
-                    className="bg-white text-blue-600 hover:bg-blue-50 px-8 py-3 rounded-xl font-bold text-lg transition inline-block"
-                >
-                    Shop Now
-                </Link>
-            </section>
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-[1400px] mx-auto px-6 lg:px-12 py-6 flex flex-col gap-5">
+        {/* Search bar */}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="p-2 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors flex-shrink-0">
+              <Search className="size-4 text-gray-600" />
+            </Link>
+            <div className="flex-1 relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-gray-400 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search your TV by brand, size, or resolution..."
+                className="w-full h-10 pl-10 pr-4 bg-gray-50 rounded-full text-sm text-gray-700 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-blue-200 transition-all"
+              />
+            </div>
+            <Link
+              href="/products"
+              className="flex-shrink-0 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 h-10 rounded-full flex items-center transition-colors"
+            >
+              Search
+            </Link>
+          </div>
         </div>
-    );
+
+        {/* Category strip */}
+        <CategoryStrip />
+
+        {isEmpty ? (
+          <div className="bg-white rounded-2xl p-16 text-center shadow-sm border border-gray-100">
+            <p className="text-gray-500 text-lg mb-2">Backend not connected</p>
+            <p className="text-gray-400 text-sm">
+              Start the backend:{" "}
+              <code className="bg-gray-100 px-2 py-0.5 rounded text-xs">
+                cd backend && uvicorn app.main:app
+              </code>
+            </p>
+          </div>
+        ) : (
+          /* 2-column grid */
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
+            {/* ─── LEFT COLUMN ─── */}
+            <div className="space-y-6 min-w-0">
+              {/* Hero banner */}
+              <HeroSection products={products} />
+
+              {/* Today's Deals */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-base font-bold text-gray-900">Today&apos;s Deals</h2>
+                  <Link
+                    href="/products"
+                    className="flex items-center gap-0.5 text-sm text-blue-600 hover:underline font-medium"
+                  >
+                    View All <ChevronRight className="size-4" />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {/* First card: "Continue Shopping" featured variant */}
+                  <DealCard tv={products[3]} index={0} featured />
+                  {products.slice(4, 7).map((tv, i) => (
+                    <DealCard key={tv.id} tv={tv} index={i + 1} />
+                  ))}
+                </div>
+              </div>
+
+              {/* Related Items — horizontal scroll */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-base font-bold text-gray-900">Your Related Items...</h2>
+                  <Link
+                    href="/products"
+                    className="flex items-center gap-0.5 text-sm text-blue-600 hover:underline font-medium"
+                  >
+                    View All <ChevronRight className="size-4" />
+                  </Link>
+                </div>
+                <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                  {products.slice(7, 13).map((tv) => (
+                    <RelatedCard key={tv.id} tv={tv} />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* ─── RIGHT SIDEBAR ─── */}
+            <aside className="space-y-6">
+              {/* Televisions sidebar */}
+              <SidebarSection title="Televisions" products={products.slice(0, 4)} />
+
+              {/* Shop by Brands */}
+              <BrandsGrid />
+
+              {/* Accessories sidebar (uses TVs as stand-ins) */}
+              <SidebarSection title="Accessories" products={products.slice(13, 17)} />
+
+              {/* Promo cards */}
+              <PromoCards />
+            </aside>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
