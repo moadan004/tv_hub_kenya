@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, SlidersHorizontal, X, ChevronRight } from "lucide-react";
@@ -31,6 +31,14 @@ const RESOLUTIONS = ["4K", "8K", "Full HD", "HD"];
 type SortOption = "featured" | "price-asc" | "price-desc" | "newest";
 
 export default function ProductsPage() {
+  return (
+    <Suspense>
+      <ProductsContent />
+    </Suspense>
+  );
+}
+
+function ProductsContent() {
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<TV[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
