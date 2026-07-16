@@ -20,12 +20,15 @@ app = FastAPI(
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:8000"],
+    allow_origins=[
+        "http://localhost:3000",
+        "https://tv-hub-kenya.vercel.app",
+    ],
+    allow_origin_regex=r"https://tv-hub-kenya-.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 # Health check endpoint
 @app.get("/")
