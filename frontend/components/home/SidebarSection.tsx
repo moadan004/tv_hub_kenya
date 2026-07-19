@@ -37,7 +37,7 @@ export default function SidebarSection({
           >
             {/* Image */}
             <Link href={`/products/${tv.id}`}>
-              <div className="relative aspect-square bg-gray-50 rounded-xl overflow-hidden">
+              <div className="relative aspect-video bg-gray-50 rounded-xl overflow-hidden">
                 <Image
                   src={getImage(tv.id)}
                   alt={tv.name}

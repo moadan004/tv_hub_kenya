@@ -30,7 +30,7 @@ export default function DealCard({
   return (
     <div className="group bg-white border border-gray-100 rounded-2xl overflow-hidden flex flex-col shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
       {/* Image area */}
-      <div className="relative bg-gray-50 aspect-square overflow-hidden">
+      <div className="relative bg-gray-50 aspect-video overflow-hidden">
         {/* Top badges */}
         <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1">
           {featured ? (
