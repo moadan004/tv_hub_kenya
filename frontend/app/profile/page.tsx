@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 
 export default function ProfilePage() {
-  const { user: authUser } = useAuth();
+  const { user: authUser, logout } = useAuth();
   const router = useRouter();
 
   const [profile, setProfile] = useState<UserType | null>(null);
@@ -59,9 +59,14 @@ export default function ProfilePage() {
           postal_code: data.postal_code || "",
         });
       })
-      .catch(() => {})
+      .catch((e: unknown) => {
+        if (e instanceof Error && (e as Error & { status?: number }).status === 401) {
+          logout();
+          router.push("/login");
+        }
+      })
       .finally(() => setLoading(false));
-  }, [authUser, router]);
+  }, [authUser, router, logout]);
 
   async function handleSave() {
     if (!profile) return;

@@ -151,7 +151,10 @@ export const usersAPI = {
         const res = await fetch(`${API_URL}/api/users/me`, {
             headers: authHeaders(),
         });
-        if (!res.ok) throw new Error("Failed to fetch profile");
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw Object.assign(new Error(err.detail || "Failed to fetch profile"), { status: res.status });
+        }
         return res.json();
     },
 
@@ -188,7 +191,10 @@ export const ordersAPI = {
         const res = await fetch(`${API_URL}/api/orders/my?skip=${skip}&limit=${limit}`, {
             headers: authHeaders(),
         });
-        if (!res.ok) throw new Error("Failed to fetch orders");
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw Object.assign(new Error(err.detail || "Failed to fetch orders"), { status: res.status });
+        }
         return res.json();
     },
 

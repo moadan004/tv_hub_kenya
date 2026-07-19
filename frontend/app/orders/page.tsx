@@ -33,7 +33,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function OrdersPage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,9 +47,16 @@ export default function OrdersPage() {
     ordersAPI
       .getMyOrders()
       .then(setOrders)
-      .catch(() => setOrders([]))
+      .catch((e: unknown) => {
+        if (e instanceof Error && (e as Error & { status?: number }).status === 401) {
+          logout();
+          router.push("/login");
+        } else {
+          setOrders([]);
+        }
+      })
       .finally(() => setLoading(false));
-  }, [user, router]);
+  }, [user, router, logout]);
 
   const filtered =
     filter === "all"
